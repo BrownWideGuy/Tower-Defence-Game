@@ -41,7 +41,7 @@ class Player(pygame.sprite.Sprite):
         self.rect = self.image.get_frect(center = pos)
         
         # movement setup
-        self.speed = 300
+        self.speed = 500
         self.direction = pygame.Vector2()
         self.rotation_index = 0
         
@@ -75,7 +75,7 @@ class Turret(pygame.sprite.Sprite):
     def __init__(self,destroy, mouse, enemy_group, pos, screen,bullet_g, groups):
         super().__init__(groups)
         #basic setup
-        self.surf =  pygame.transform.scale(pygame.image.load(join("structures", "turret.png")),(50,100))
+        self.surf =  pygame.transform.scale(pygame.image.load(join("structures", "turret.png")).convert_alpha(),(50,100))
         self.image = self.surf
         self.cons_rect = self.image.get_frect(center = pos)
         self.rect = self.cons_rect
@@ -230,14 +230,28 @@ class Bullets(pygame.sprite.Sprite):
         self.move(dt)
         
 class Enemy(pygame.sprite.Sprite):
-    def __init__(self, groups):
+    def __init__(self, pos,groups):
         super().__init__(groups)
         self.image = pygame.Surface((50,50))
         self.image.fill("darkgreen")
-        self.rect = self.image.get_frect()
+        self.rect = self.image.get_frect(center = pos)
         
-    def update(self,dt):
+        # movement logic
+        self.__speed = 100
+        self.__direction = pygame.Vector2()
+        
+    def set_direction(self, objective_rect):
+        dx = -(self.rect.centerx - objective_rect.centerx) # for some reason if not negative they go the opposite way 
+        dy = -(self.rect.centery - objective_rect.centery)
+    
+        self.__direction = pygame.Vector2(dx,dy).normalize()
+        
+    def move(self,dt):
+        
+        self.rect.center += dt * self.__direction * self.__speed # move the nemeies towards objective
+        
+    def update(self, objective_rect, dt):
+        
+        self.set_direction(objective_rect)
+        self.move(dt)
         pass
-        
-    
-    

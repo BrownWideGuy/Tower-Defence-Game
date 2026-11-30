@@ -1,4 +1,5 @@
 import pygame
+from random import randint
 from sprites import *
 
 
@@ -48,10 +49,12 @@ class Game():
 
         
         #player
-        self.player = Player((self.__WINDOW_WIDTH/2, self.__WINDOW_HEIGHT/2), (self.__all_ingame_sprites,self.__enemy_sprites))
+        self.player = Player((self.__WINDOW_WIDTH/2, self.__WINDOW_HEIGHT/2), self.__all_ingame_sprites)
         
         #events
-        self.__spawn_event = None
+        self.__spawning_event = pygame.event.custom_type()
+        pygame.time.set_timer(self.__spawning_event, 500)
+        
         
     def input(self):
 
@@ -59,47 +62,65 @@ class Game():
         key = pygame.key.get_pressed() # 
         
         if mouse_clicked[0]: # what to do if clicked
-            if self.mouse.rect.colliderect(self.start_UI):
+            
+            self.UI_interactions()
+            
+            self.structure_placement_logic()
+
+
+        for bullets in self.__bullet_sprites:
+            if pygame.sprite.spritecollideany(bullets, self.__enemy_sprites): # if any bullet collides with sprites in enemy sprites
+                for enemy in self.__enemy_sprites: # for every enemy in enemy sprite
+                    if bullets.rect.colliderect(enemy): # check every sprite in the enemy group for collision with the bullet 
+                        enemy.kill() # if collision detected destroy enemy
+                        bullets.kill() # if collision detected destroy bullet 
+                        
+    def structure_placement_logic(self):
+                            
+         #passing in boolean for destruction
+        if pygame.sprite.spritecollideany(self.mouse, self.__turret_sprites) and self.__destroy_UI_pressed: # check if when clicking if we have collided with any turret sprites, and we alredy pressed destroy UI
+            for turret in self.__turret_sprites: # check for every turret in the sprite
+                if self.mouse.rect.colliderect(turret.rect): # checks if mouse collides with any sprites within the group
+                    turret.set_destroy(True)
+    
+    def UI_interactions(self):
+        
+        if self.mouse.rect.colliderect(self.start_UI):
                 self.__game_running = True
 
-            elif self.mouse.rect.colliderect(self.UI_back):
+        elif self.mouse.rect.colliderect(self.UI_back):
                 self.__game_running = False
                 self.__in_main_menu = True
             
-            #putting turret down codition 
-            elif self.mouse.rect.colliderect(self.turret_UI):
-                if not self.__put_turret:
-                    self.__put_turret = True
-                    self.__can_place = True
-                    print("can put")
-                    
-                elif self.__put_turret:
-                    self.__can_place = False
-                    self.__put_turret = False 
-                    print("cant put")
-                    
-            # condition for clicking destroy button and outcome    
-            elif self.mouse.rect.colliderect(self.destroy_UI):
-                if not self.__destroy_UI_pressed:
-                    self.__destroy_UI_pressed = True
-                    self.__can_place = False
-                    print("can destroy")
-                else:
-                    self.__destroy_UI_pressed = False
-                    print("cant destroy")
-                    
-            #passing in boolean for destruction
-            elif pygame.sprite.spritecollideany(self.mouse, self.__turret_sprites) and self.__destroy_UI_pressed: # check if when clicking if we have collided with any turret sprites, and we alredy pressed destroy UI 
-                for turret in self.__turret_sprites: # check for every turret in the sprite
-                    if self.mouse.rect.colliderect(turret.rect): # checks if mouse collides with any sprites within the group
-                        turret.set_destroy(True)
+        #putting turret down codition 
+        elif self.mouse.rect.colliderect(self.turret_UI):
             
+            """ self note, need to fix the fact that when destroying  we need to click the structure button
+                a bunch of times before we can place turrets again, all because can place turns false when
+                destroying but put turret does not and we need both to be true to plavce a turret down, an
+                Idea I had is to add a procedure that turns everycondtion for structures to false, we would
+                do this by adding a parameter "condition" to it an then just makingevery structure condtion in
+                the false """
+            
+            if not self.__put_turret: # if we havent clicked the button    
+                self.__put_turret = True # we can now put turret 
+                self.__can_place = True # we can now place the turret, this logic will be used later to destroy structures, and will set it so that we cant put down any more structures in general, we will need less  comparisons in a near future were we have more structures 
+                print("can put")
+                    
+            elif self.__put_turret:
+                self.__can_place = False # we can't put any structure down
+                self.__put_turret = False # we can't put turret structures down in specific 
+                print("cant put")
         
-        
-        for bullets in self.__bullet_sprites:
-            if pygame.sprite.spritecollideany(bullets, self.__enemy_sprites):
-                #self.dead = True
-                pass
+        # condition for clicking destroy button and outcome    
+        elif self.mouse.rect.colliderect(self.destroy_UI):
+            if not self.__destroy_UI_pressed:
+                self.__destroy_UI_pressed = True
+                self.__can_place = False
+                print("can destroy")
+            else:
+                self.__destroy_UI_pressed = False
+                print("cant destroy")
         
     def place(self):
         mouse_clicked = pygame.mouse.get_just_pressed()
@@ -111,8 +132,26 @@ class Game():
                     Turret(False,self.mouse,self.__enemy_sprites, (mouse_pos), self.__display_screen, self.__bullet_sprites,(self.__all_ingame_sprites, self.__all_structure_sprites, self.__turret_sprites))
                     print("placed")
     
-    def destroy_structure(self):
-        pass
+    
+    def set_spawn_side(self): # deciding which side to spawn the enemies for now 
+        side = randint(0,3)
+        if side == 0: # left
+            x = 0
+            y = randint(0, self.__WINDOW_HEIGHT)
+                        
+        elif side == 1: # top
+             x = randint(0, self.__WINDOW_WIDTH)
+             y = 0
+                    
+        elif side == 2: # bottom
+             x = randint(0, self.__WINDOW_WIDTH)
+             y = self.__WINDOW_HEIGHT
+                        
+        elif side == 3: # right
+             x = self.__WINDOW_WIDTH
+             y = randint(0,self.__WINDOW_HEIGHT)
+        return (x,y)
+                
     def run(self):   # running the whole thing
         
         while self.__running:
@@ -121,6 +160,8 @@ class Game():
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.__running = False
+                if event.type == self.__spawning_event and self.__game_running and not self.__dead: # trigger enemy spawn condition based on the fact that we did not die and we are within the game 
+                    Enemy(self.set_spawn_side(), self.__enemy_sprites)
 
 
             # checking which screen it should be on
@@ -139,11 +180,14 @@ class Game():
                 self.__display_screen.fill("white") # fill background with white for now just to see if buttons work
                 self.__bullet_sprites.update(dt)
                 self.__all_ingame_sprites.update(dt)
+                self.__enemy_sprites.update(self.player.rect, dt)
                 
                 #DRAWING THE SPRITES ONTO DISPLAY SCREEN
                 self.__bullet_sprites.draw(self.__display_screen)
                 self.__all_ingame_sprites.draw(self.__display_screen)
-                self.__in_game_UI.draw(self.__display_screen) # for back button for now
+                self.__in_game_UI.draw(self.__display_screen) 
+                self.__enemy_sprites.draw(self.__display_screen)
+                print(self.__enemy_sprites)
                 self.input()
                 self.place()
                 
