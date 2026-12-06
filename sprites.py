@@ -2,15 +2,22 @@ import pygame
 from math import atan2, degrees, sqrt
 from os.path import join
 from main import *
+from groups import All_inGame_sprites # this is how im gonna call all groups in game sprites without getting a circular error, which happens when one trying to call a whole file but that files specific class or procedure/function does not load in time 
+# AI definition of circular error ; A circular import occurs when two or more Python files depend on each other during loading, causing one file to request objects from another file before those objects have finished being created.
 
-class Mouse_sprite(pygame.sprite.Sprite):
-    def __init__(self, pos, groups):
-        super().__init__(groups)
+class Mouse_sprite():
+    def __init__(self, pos):
         #making the mouse sprite
         self.image = pygame.Surface((10,10))
         self.image.fill("red")
         self.rect = self.image.get_frect(center = pos)
-        
+    
+    def get_rect(self): # rect getter 
+        return self.rect.center
+    
+    def get_image(self): # image getter
+        return self.image
+    
     def update(self,dt):
         self.rect.center = pygame.mouse.get_pos()
 
@@ -29,47 +36,6 @@ class UI_sprites(pygame.sprite.Sprite):
         self.text_surf = font.render(name, True, colour)
         self.text_rect = self.text_surf.get_frect(center = (size[0]/2, size[1]/2)) # this would allow us to draw text relative to the box drawn
         self.image.blit(self.text_surf, self.text_rect)
-
-
-
-class Player(pygame.sprite.Sprite):
-    def __init__(self, pos, groups):
-        super().__init__(groups)
-        self.surf =  pygame.Surface((30,30))
-        self.image = self.surf
-        self.image.fill("green")
-        self.rect = self.image.get_frect(center = pos)
-        
-        # movement setup
-        self.speed = 500
-        self.direction = pygame.Vector2()
-        self.rotation_index = 0
-        
-        
-    def input(self):
-        key = pygame.key.get_pressed()
-        
-        self.direction.x = int(key[pygame.K_RIGHT] or key[pygame.K_d])-int(key[pygame.K_LEFT] or key[pygame.K_a])
-        self.direction.y = int(key[pygame.K_DOWN] or key[pygame.K_s])-int(key[pygame.K_UP] or key[pygame.K_w])
-        self.direction = self.direction.normalize() if self.direction else self.direction # normalize when self.direction has values otherwise keep it as self.directon, as at the start with 0,0 defoult vector couses errors when normlised
-    
-    def get_rot(self): #failled attempt at rotating surf
-        pass
-        #self.rotation_index = degrees(atan2(self.direction.x, self.direction.y))
-        
-    def move_rotate(self,dt): # no rotate  anymore cos im a failure
-        
-        self.rect.center += self.direction * self.speed *dt
-        
-        "failed attempt at rotating cube, no errors given by this code either do "
-        #self.image = pygame.transform.rotozoom(self.surf, abs(self.rotation_index), 1)
-        #self.rect = self.image.get_frect(center = self.rect.center)
-        
-    def update(self,dt):
-        self.input()
-        self.move_rotate(dt)
-
-
 
 class Turret(pygame.sprite.Sprite):
     def __init__(self,destroy, mouse, enemy_group, pos, screen,bullet_g, groups):
@@ -115,7 +81,7 @@ class Turret(pygame.sprite.Sprite):
         
         # shooting logic variables that need to be put
         self.shot_time = 0 # time it was shot, will be updated when shooting 
-        self.cooldown = 2000 # 2 second cooldown
+        self.cooldown = 1000 # 2 second cooldown
         self.can_shoot = False
         self.bullet_sprites = bullet_g
         
@@ -168,8 +134,8 @@ class Turret(pygame.sprite.Sprite):
     
     def shoot(self):
         if self.got_target: # if we do have a target 
-            if self.can_shoot: # if we can shoot 
-                Bullets((self.rect.center + (self.vector * 50)),self.vector, self.enemy_group, self.bullet_sprites) # create instance of the bullet
+            if self.can_shoot: # if we can shoot
+                Bullets((self.rect.center + (self.vector * 50)),self.vector, self.enemy_group, (self.bullet_sprites, All_inGame_sprites())) # create instance of the bullet
                 self.can_shoot = False # reset cooldown
                 self.shot_time = pygame.time.get_ticks() # get the time it was shot to comare it to cooldown
                 
@@ -203,7 +169,7 @@ class Bullets(pygame.sprite.Sprite):
         self.image.set_colorkey("black") # making the actual circle black, wonky behaviour without colour key
         pygame.draw.circle(
             self.image,
-            ((255,0,0,)),
+            ((255,0,0,)),  # draw them 
             (10,10),
             10
             )

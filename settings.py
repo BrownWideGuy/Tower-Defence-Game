@@ -1,0 +1,5 @@
+import pygame
+
+
+WINDOW_WIDTH, WINDOW_HEIGHT = 1000, 625
+TILE_SIZE = None
